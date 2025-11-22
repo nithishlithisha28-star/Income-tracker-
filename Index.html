@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Income Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --primary-color: #007BFF;
+      --success-color: #28a745;
+      --error-color: #dc3545;
+      --bg-light: #f9f9f9;
+      --bg-white: #fff;
+      --text-dark: #222;
+      --text-muted: #666;
+      --border-color: #ddd;
+      --font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0; padding: 0;
+      height: 100vh;
+      font-family: var(--font-family);
+      background: var(--bg-light);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px;
+      color: var(--text-dark);
+    }
+
+    #app {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-white);
+      border-radius: 10px;
+      box-shadow: 0 6px 15px rgb(0 0 0 / 0.1);
+      padding: 30px 24px 28px;
+      overflow-y: auto;
+      min-height: 80vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h2 {
+      font-weight: 700;
+      margin: 0 0 20px 0;
+      font-size: 1.7rem;
+      text-align: center;
+      color: var(--primary-color);
+      user-select: none;
+    }
+
+    .message {
+      font-size: 1rem;
+      margin-top: 12px;
+      font-weight: 600;
+      text-align: center;
+      user-select: none;
+    }
+
+    .message.error {
+      color: var(--error-color);
+    }
+
+    .message.success {
+      color: var(--success-color);
+    }
+
+    /* Form Controls */
+
+    input, button {
+      font-size: 1rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border-color);
+      padding: 10px 12px;
+      outline-offset: 2px;
+      outline-color: transparent;
+      font-family: var(--font-family);
+      transition: border-color 0.2s ease;
+      box-shadow: none;
+    }
+
+    input:focus, button:focus {
+      border-color: var(--primary-color);
+      outline-color: var(--primary-color);
+      box-shadow: 0 0 6px var(--primary-color);
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    input[disabled], button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button {
+      user-select: none;
+      cursor: pointer;
+      background-color: var(--primary-color);
+      color: white;
+      font-weight: 600;
+      border: none;
+      padding-left: 18px;
+      padding-right: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #0056b3;
+    }
+
+    button:active:not(:disabled) {
+      background-color: #003d80;
+    }
+
+    button.small {
+      padding: 6px 12px;
+      font-size: 0.95rem;
+    }
+
+    /* Layout and Spacing */
+
+    .form-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .form-row > * {
+      flex: 1 1 140px;
+      min-width: 140px;
+    }
+
+    .form-row.stretch > * {
+      flex: 1 1 100%;
+      min-width: auto;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    /* Table */
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 18px;
+      user-select: none;
+      font-size: 0.95rem;
+    }
+
+    thead {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      text-align: center;
+    }
+
+    tbody tr:hover {
+      background-color: #e9f3ff;
+    }
+
+    td.actions button {
+      background-color: var(--error-color);
+      padding: 6px 12px;
+      font-weight: 700;
+      border-radius: 4px;
+      transition: background-color 0.25s ease;
+    }
+
+    td.actions button:hover:not(:disabled) {
+      background-color: #b02a37;
+    }
+
+    /* Responsive */
+
+    @media (max-width: 480px) {
+      .form-row {
+        flex-direction: column;
+      }
+      .form-row > * {
+        flex: 1 1 auto;
+        min-width: auto;
+      }
+      button, input {
+        width: 100%;
+      }
+      td, th {
+        font-size: 0.9rem;
+        padding: 8px 6px;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <div id="app" role="main" aria-live="polite" aria-label="Income tracker application">
+    <!-- Content injected by JS -->
+  </div>
+
+  <script>
+    (()=>{
+      const maxDays = 100;
+      const targetAmount = 300000;
+
+      const app = document.getElementById('app');
+
+      function getDatesInRange(start, end) {
+        const arr = [];
+        let curr = new Date(start);
+        curr.setHours(0,0,0,0);
+        let last = new Date(end);
+        last.setHours(0,0,0,0);
+        while (curr <= last) {
+          arr.push(curr.toISOString().slice(0, 10));
+          curr.setDate(curr.getDate() + 1);
+        }
+        return arr;
+      }
+
+      // Utilities for pretty currency string with thousands separator
+      function formatCurrency(n) {
+        return '₹' + n.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+      }
+
+      // State
+      let users = JSON.parse(localStorage.getItem('users') || '{}');
+      let currentUser = null;
+      let dailyIncomes = [];
+
+      let visitorMode = false;
+      let visitorName = '';
+      let visitorData = [];
+
+      // Login/register
+      let usernameInput = '';
+      let passwordInput = '';
+
+      // UI inputs
+      let fromDateInput, toDateInput, rangeAmountInput;
+      let singleDateInput, singleAmountInput;
+
+      // For delete undo
+      let lastDeletedEntry = null;
+      let lastDeletedIndex = null;
+
+      // Message display
+      let loginMessage = '';
+      let loginMessageIsError = false;
+
+      // Pagination & Sorting settings
+      let tableSortBy = { col: 'date', asc: true };
+      const pageSize = 10;
+      let currentPage = 1;
+
+      // Clear child elements helper
+      function clearChildren(el){
+        while(el.firstChild) el.removeChild(el.firstChild);
+      }
+
+      // Save/load in localStorage functions
+      function saveUsers(){
+        localStorage.setItem('users', JSON.stringify(users));
+      }
+      function saveCurrentUserData() {
+        if(currentUser){
+          localStorage.setItem(`incomeData_${currentUser}`, JSON.stringify(dailyIncomes));
+        }
+      }
+      function loadCurrentUserData(){
+        if(currentUser){
+          const saved = localStorage.getItem(`incomeData_${currentUser}`) || "[]";
+          dailyIncomes = JSON.parse(saved);
+        } else {
+          dailyIncomes = [];
+        }
+      }
+
+      // Validation and messages
+      function setLoginMessage(msg, isError){
+        loginMessage = msg;
+        loginMessageIsError = isError;
+      }
+
+      // User management
+
+      function register(){
+        if(!usernameInput.trim() || !passwordInput.trim()){
+          alert('Please enter username and password.');
+          return;
+        }
+        if(users[usernameInput]){
+          alert('User already exists.');
+          return;
+        }
+        users[usernameInput] = {password: passwordInput};
+        saveUsers();
+        alert('User registered! You can login now.');
+        render();
+      }
+
+      function login(){
+        if(!usernameInput.trim() || !passwordInput.trim()){
+          alert('Please enter username and password.');
+          return;
+        }
+        if(!users[usernameInput]){
+          setLoginMessage('User not found.', true);
+          render();
+          return;
+        }
+        if(users[usernameInput].password !== passwordInput){
+          setLoginMessage('Incorrect password.', true);
+          render();
+          return;
+        }
+        currentUser = usernameInput;
+        loadCurrentUserData();
+        currentPage = 1;
+        setLoginMessage(`Welcome, ${currentUser}!`, false);
+        resetInputs();
+        visitorMode = false;
+        visitorData = [];
+        render();
+      }
+
+      function logout(){
+        currentUser = null;
+        dailyIncomes = [];
+        setLoginMessage('');
+        visitorMode = false;
+        visitorData = [];
+        usernameInput = '';
+        passwordInput = '';
+        currentPage = 1;
+        render();
+      }
+
+      // Visitor mode management
+
+      function openVisitor(){
+        visitorMode = true;
+        visitorName = '';
+        visitorData = [];
+        currentUser = null;
+        dailyIncomes = [];
+        loginMessage = '';
+        render();
+      }
+
+      function closeVisitor(){
+        visitorMode = false;
+        visitorName = '';
+        visitorData = [];
+        render();
+      }
+
+      function handleVisitorSubmit(){
+        if(!visitorName.trim()){
+          alert('Enter a username to view.');
+          return;
+        }
+        const saved = localStorage.getItem(`incomeData_${visitorName.trim()}`);
+        if(saved){
+          visitorData = JSON.parse(saved);
+        } else {
+          visitorData = [];
+        }
+        render();
+      }
+
+      // Income entry methods
+
+      function addRangeEntries(){
+        const start = fromDateInput.value;
+        const end = toDateInput.value;
+        const amount = parseFloat(rangeAmountInput.value);
+
+        if(!start || !end){
+          alert('Please enter both start and end dates.');
+          return;
+        }
+        if(isNaN(amount) || amount <= 0){
+          alert('Enter a valid positive amount.');
+          return;
+        }
+
+        const dates = getDatesInRange(start, end);
+        if(dates.length + dailyIncomes.length > maxDays){
+          alert(`Adding this range exceeds maximum allowed ${maxDays} days.`);
+          return;
+        }
+        const newEntries = dates.map(d => ({date: d, value: amount}));
+
+        dailyIncomes = dailyIncomes.concat(newEntries);
+        saveCurrentUserData();
+        resetInputs();
+        render();
+      }
+
+      function addSingleEntry(){
+        const date = singleDateInput.value;
+        const amount = parseFloat(singleAmountInput.value);
+
+        if(!date){
+          alert('Enter a date.');
+          return;
+        }
+        if(isNaN(amount) || amount <= 0){
+          alert('Enter a valid positive amount.');
+          return;
+        }
+        if(dailyIncomes.length + 1 > maxDays){
+          alert(`Reached maximum allowed ${maxDays} days.`);
+          return;
+        }
+        dailyIncomes.push({date, value: amount});
+        saveCurrentUserData();
+        resetInputs();
+        render();
+      }
+
+      function deleteEntry(index){
+        if(index >= 0 && index < dailyIncomes.length){
+          lastDeletedEntry = dailyIncomes[index];
+          lastDeletedIndex = index;
+          dailyIncomes.splice(index, 1);
+          saveCurrentUserData();
+          render();
+        }
+      }
+
+      function undoDelete(){
+        if(lastDeletedEntry && lastDeletedIndex !== null){
+          dailyIncomes.splice(lastDeletedIndex, 0, lastDeletedEntry);
+          saveCurrentUserData();
+          lastDeletedEntry = null;
+          lastDeletedIndex = null;
+          render();
+        }
+      }
+
+      function clearAllEntries(){
+        if(confirm('Are you sure you want to clear all income entries? This action cannot be undone.')){
+          dailyIncomes = [];
+          saveCurrentUserData();
+          lastDeletedEntry = null;
+          lastDeletedIndex = null;
+          currentPage = 1;
+          render();
+        }
+      }
+
+      // Reset input fields
+      function resetInputs(){
+        if(fromDateInput) fromDateInput.value = '';
+        if(toDateInput) toDateInput.value = '';
+        if(rangeAmountInput) rangeAmountInput.value = '';
+        if(singleDateInput) singleDateInput.value = '';
+        if(singleAmountInput) singleAmountInput.value = '';
+      }
+
+      // Calculate totals & progress
+      function calcTotals(data){
+        const totalIncome = data.reduce((acc, item) => acc + item.value, 0);
+        const uniqueDates = [...new Set(data.map(item => item.date))];
+        const totalDays = uniqueDates.length;
+        const goalReached = totalIncome >= targetAmount || totalDays >= maxDays;
+        const remainingAmount = Math.max(0, targetAmount - totalIncome);
+        return {totalIncome, totalDays, goalReached, remainingAmount};
+      }
+
+      // Table sorting and pagination helpers
+
+      // Sort dailyIncomes by selected column and direction
+      function sortedEntries(data) {
+        const sorted = [...data];
+        sorted.sort((a,b) => {
+          let compare = 0;
+          if(tableSortBy.col === 'date'){
+            compare = a.date.localeCompare(b.date);
+          }
+          else if(tableSortBy.col === 'value'){
+            compare = a.value - b.value;
+          }
+          return tableSortBy.asc ? compare : -compare;
+        });
+        return sorted;
+      }
+
+      // Get current page entries
+      function pagedEntries(data){
+        const sorted = sortedEntries(data);
+        const startIndex = (currentPage-1)*pageSize;
+        return sorted.slice(startIndex, startIndex + pageSize);
+      }
+
+      // Render table headers with sorting capability
+      function createSortableHeader(text, colKey){
+        const th = document.createElement('th');
+        th.textContent = text;
+        th.style.cursor = 'pointer';
+        th.setAttribute('aria-sort', 'none');
+        if(tableSortBy.col === colKey){
+          th.style.textDecoration = 'underline';
+          th.setAttribute('aria-sort', tableSortBy.asc ? 'ascending' : 'descending');
+        }
+        th.addEventListener('click', ()=>{
+          if(tableSortBy.col === colKey){
+            tableSortBy.asc = !tableSortBy.asc;
+          } else {
+            tableSortBy.col = colKey;
+            tableSortBy.asc = true;
+          }
+          currentPage = 1;
+          render();
+        });
+        return th;
+      }
+
+      // Create pagination controls
+      function createPaginationControls(totalItems){
+        const pager = document.createElement('div');
+        pager.style.marginTop = '10px';
+        pager.style.textAlign = 'center';
+        pager.style.userSelect = 'none';
+
+        const totalPages = Math.ceil(totalItems / pageSize);
+        if(totalPages <= 1) return pager;
+
+        function createPageBtn(label, disabled){
+          const btn = document.createElement('button');
+          btn.textContent = label;
+          btn.disabled = disabled;
+          btn.classList.add('small');
+          btn.style.margin = '0 3px';
+          btn.style.minWidth = '30px';
+          return btn;
+        }
+
+        const prevBtn = createPageBtn('← Prev', currentPage <= 1);
+        prevBtn.addEventListener('click', ()=>{
+          if(currentPage > 1){
+            currentPage--;
+            render();
+          }
+        });
+
+        const nextBtn = createPageBtn('Next →', currentPage >= totalPages);
+        nextBtn.addEventListener('click', ()=>{
+          if(currentPage < totalPages){
+            currentPage++;
+            render();
+          }
+        });
+
+        pager.appendChild(prevBtn);
+
+        // Page number buttons, limit to max 5 pages visible
+        const maxPageButtons = 5;
+        let startPage = Math.max(1, currentPage - 2);
+        let endPage = Math.min(totalPages, startPage + maxPageButtons -1);
+        if(endPage - startPage < maxPageButtons -1){
+          startPage = Math.max(1, endPage - maxPageButtons +1);
+        }
+
+        for(let i=startPage; i<=endPage; i++){
+          const btn = createPageBtn(i, i === currentPage);
+          if(i === currentPage){
+            btn.style.fontWeight = '700';
+            btn.style.backgroundColor = 'var(--primary-color)';
+            btn.style.color = 'white';
+            btn.disabled = true;
+          }
+          btn.addEventListener('click', ()=>{
+            currentPage = i;
+            render();
+          });
+          pager.appendChild(btn);
+        }
+
+        pager.appendChild(nextBtn);
+
+        return pager;
+      }
+
+      // PDF export with styling and summary
+      function exportPDF(){
+        if(!currentUser) return alert('Login to export report.');
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({unit: 'pt', format: 'a4'});
+
+        const leftMargin = 40;
+        const rightMargin = 40;
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const contentWidth = pageWidth - leftMargin - rightMargin;
+
+        // Title
+        doc.setFontSize(18);
+        doc.setTextColor('#007BFF');
+        const titleText = `Income Report for ${currentUser}`;
+        doc.text(titleText, pageWidth / 2, 40, {align: 'center'});
+
+        // Date range and export date
+        doc.setFontSize(12);
+        doc.setTextColor('#444');
+        let reportStart = null;
+        let reportEnd = null;
+        if(dailyIncomes.length > 0){
+          const dates = dailyIncomes.map(d=>d.date).sort();
+          reportStart = dates[0];
+          reportEnd = dates[dates.length -1];
+          doc.text(`Date Range: ${reportStart} to ${reportEnd}`, leftMargin, 70);
+        }
+        const exportDate = new Date().toLocaleString('en-IN', {dateStyle: 'medium', timeStyle: 'short'});
+        doc.text(`Report generated: ${exportDate}`, pageWidth - rightMargin, 70, {align: 'right'});
+
+        // Prepare table data sorted by date ascending
+        const sortedData = dailyIncomes.slice().sort((a,b) => a.date.localeCompare(b.date));
+        const rows = sortedData.map((d,i) => [i+1, d.date, formatCurrency(d.value)]);
+
+        // Add AutoTable
+        doc.autoTable({
+          head: [['#', 'Date', 'Amount']],
+          body: rows,
+          startY: 90,
+          margin: {left: leftMargin, right: rightMargin},
+          styles: {halign: 'center', fontSize: 10, cellPadding: 4},
+          headStyles: {fillColor: '#007BFF', textColor: 'white', fontStyle: 'bold', halign: 'center'},
+          alternateRowStyles: {fillColor: '#f2f9ff'},
+          didDrawPage: (data) => {
+            // Footer with page number
+            const str = 'Page ' + doc.internal.getNumberOfPages();
+            doc.setFontSize(10);
+            doc.setTextColor('#777');
+            doc.text(str, data.settings.margin.left, doc.internal.pageSize.height - 10);
+          }
+        });
+
+        // Position after table
+        const finalY = doc.lastAutoTable.finalY || 90;
+
+        const totals = calcTotals(dailyIncomes);
+        doc.setFontSize(13);
+        doc.setTextColor('#28a745');
+        doc.text(`Total Income: ${formatCurrency(totals.totalIncome)}`, leftMargin, finalY + 30);
+        doc.text(`Remaining Amount: ${formatCurrency(totals.remainingAmount)}`, leftMargin, finalY + 50);
+
+        // Monthly summary calculation
+        const monthlySummary = {};
+        dailyIncomes.forEach(({date,value}) => {
+          const month = date.slice(0,7); // YYYY-MM
+          if(!monthlySummary[month]) monthlySummary[month] = 0;
+          monthlySummary[month] += value;
+        });
+
+        const months = Object.keys(monthlySummary).sort();
+
+        if(months.length){
+          doc.setFontSize(14);
+          doc.setTextColor('#007BFF');
+          doc.text('Monthly Income Summary', leftMargin, finalY + 80);
+
+          const monthRows = months.map(m => [m, formatCurrency(monthlySummary[m])]);
+
+          doc.autoTable({
+            head: [['Month', 'Total Income']],
+            body: monthRows,
+            startY: finalY + 95,
+            margin: {left: leftMargin, right: rightMargin},
+            styles: {halign: 'center', fontSize: 10, cellPadding: 4},
+            headStyles: {fillColor: '#007BFF', textColor: 'white', fontStyle: 'bold'}
+          });
+        }
+
+        doc.save(`income_report_${currentUser}_${new Date().toISOString().slice(0,10)}.pdf`);
+      }
+
+      // DOM creation helpers
+
+      function createInput(placeholder, value='', type='text', onChange=null, id=''){
+        const input = document.createElement('input');
+        input.type = type;
+        input.placeholder = placeholder;
+        input.value = value;
+        if(id) input.id = id;
+        input.autocomplete = 'off';
+        input.style.minWidth = '0';
+        input.style.width = '100%';
+        if(onChange) input.addEventListener('input', e => onChange(e.target.value));
+        return input;
+      }
+
+      function createButton(text, onClick, style={}){
+        const btn = document.createElement('button');
+        btn.textContent = text;
+        Object.assign(btn.style, style);
+        btn.type = 'button';
+        btn.addEventListener('click', onClick);
+        return btn;
+      }
+
+      // Render UI according to state
+
+      function render(){
+        clearChildren(app);
+
+        // Top-level: Not logged in and not visitor mode
+        if(!currentUser && !visitorMode){
+          const title = document.createElement('h2');
+          title.textContent = 'User Login or Register';
+          app.appendChild(title);
+
+          const formRow1 = document.createElement('div');
+          formRow1.classList.add('form-row');
+          usernameInput = usernameInput.trim();
+          passwordInput = passwordInput.trim();
+
+          const usernameInp = createInput('Username', usernameInput, 'text', val=>{usernameInput=val;});
+          usernameInp.setAttribute('aria-label', 'Username');
+          formRow1.appendChild(usernameInp);
+
+          const passwordInp = createInput('Password', passwordInput, 'password', val=>{passwordInput=val;});
+          passwordInp.setAttribute('aria-label', 'Password');
+          formRow1.appendChild(passwordInp);
+
+          app.appendChild(formRow1);
+
+          const btnRow = document.createElement('div');
+          btnRow.classList.add('actions');
+
+          const btnLogin = createButton('Login', login);
+          btnRow.appendChild(btnLogin);
+
+          const btnRegister = createButton('Register', register);
+          btnRow.appendChild(btnRegister);
+
+          const btnVisitor = createButton('Continue as Visitor', openVisitor);
+          btnVisitor.style.backgroundColor = '#444';
+          btnVisitor.style.color = 'white';
+          btnRow.appendChild(btnVisitor);
+
+          app.appendChild(btnRow);
+
+          if(loginMessage){
+            const msg = document.createElement('div');
+            msg.className = 'message ' + (loginMessageIsError ? 'error' : 'success');
+            msg.textContent = loginMessage;
+            app.appendChild(msg);
+          }
+          return;
+        }
+
+        // Visitor mode UI
+        if(!currentUser && visitorMode){
+          const title = document.createElement('h2');
+          title.textContent = 'View as Visitor';
+          app.appendChild(title);
+
+          const visitorInputRow = document.createElement('div');
+          visitorInputRow.classList.add('form-row', 'stretch');
+
+          const visitorInput = createInput('Enter username to view', visitorName, 'text', val => { visitorName = val; });
+          visitorInput.setAttribute('aria-label', 'Visitor Username to view');
+          visitorInputRow.appendChild(visitorInput);
+
+          app.appendChild(visitorInputRow);
+
+          const btnRow = document.createElement('div');
+          btnRow.classList.add('actions');
+
+          const btnShow = createButton('Show Data', handleVisitorSubmit);
+          btnShow.style.flex = '1 1 45%';
+          btnRow.appendChild(btnShow);
+
+          const btnBack = createButton('Back', closeVisitor);
+          btnBack.style.flex = '1 1 45%';
+          btnRow.appendChild(btnBack);
+
+          app.appendChild(btnRow);
+
+          if(visitorData.length){
+            const totals = calcTotals(visitorData);
+
+            const infoDiv = document.createElement('div');
+            infoDiv.style.marginTop = '20px';
+            infoDiv.style.fontWeight = '600';
+            infoDiv.textContent = `Registered entries: ${visitorData.length} (${totals.totalDays} unique days)`;
+            app.appendChild(infoDiv);
+
+            const totalsDiv = document.createElement('div');
+            totalsDiv.style.fontSize = '1.3em';
+            totalsDiv.style.marginTop = '12px';
+            totalsDiv.style.color = totals.goalReached ? 'var(--success-color)' : 'var(--primary-color)';
+            totalsDiv.innerHTML = `Total income: ${formatCurrency(totals.totalIncome)}<br/>Remaining: ${formatCurrency(totals.remainingAmount)}`;
+            app.appendChild(totalsDiv);
+
+            if(totals.goalReached){
+              const goalDiv = document.createElement('div');
+              goalDiv.style.fontSize = '1.3em';
+              goalDiv.style.marginTop = '18px';
+              goalDiv.style.color = 'var(--success-color)';
+              goalDiv.style.fontWeight = '700';
+              goalDiv.textContent = 'Goal reached! Task is over.';
+              app.appendChild(goalDiv);
+            }
+
+            const table = document.createElement('table');
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            ['Date', 'Amount'].forEach(h => {
+              const th = document.createElement('th');
+              th.textContent = h;
+              headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            // Sort visitorData by date asc
+            visitorData.sort((a,b) => a.date.localeCompare(b.date));
+            visitorData.forEach(item => {
+              const tr = document.createElement('tr');
+              const tdDate = document.createElement('td');
+              tdDate.textContent = item.date;
+              tr.appendChild(tdDate);
+              const tdVal = document.createElement('td');
+              tdVal.textContent = formatCurrency(item.value);
+              tr.appendChild(tdVal);
+              tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            app.appendChild(table);
+
+          } else {
+            const noDataDiv = document.createElement('div');
+            noDataDiv.style.marginTop = '18px';
+            noDataDiv.textContent = 'No data for this user.';
+            app.appendChild(noDataDiv);
+          }
+
+          return;
+        }
+
+        // Authenticated user main UI
+        if(currentUser){
+          const title = document.createElement('h2');
+          title.textContent = 'Register Income';
+          app.appendChild(title);
+
+          const totals = calcTotals(dailyIncomes);
+
+          const goalDiv = document.createElement('div');
+          goalDiv.style.marginBottom = '8px';
+          goalDiv.style.fontWeight = '700';
+          goalDiv.style.textAlign = 'center';
+          goalDiv.innerHTML = `Goal: <span style="color: var(--primary-color);">${formatCurrency(targetAmount)}</span> | Days: ${totals.totalDays}/${maxDays}`;
+          app.appendChild(goalDiv);
+
+          const incomeDiv = document.createElement('div');
+          incomeDiv.style.marginBottom = '20px';
+          incomeDiv.style.fontWeight = '700';
+          incomeDiv.style.textAlign = 'center';
+          incomeDiv.textContent = `Total income: ${formatCurrency(totals.totalIncome)} | Remaining: ${formatCurrency(totals.remainingAmount)}`;
+          app.appendChild(incomeDiv);
+
+          // Range entry form
+          const rangeForm = document.createElement('div');
+          rangeForm.classList.add('form-row');
+
+          fromDateInput = createInput('From date', '', 'date');
+          toDateInput = createInput('To date', '', 'date');
+          rangeAmountInput = createInput('Amount per day', '', 'number');
+
+          rangeAmountInput.setAttribute('min', '0.01');
+          rangeAmountInput.setAttribute('step', '0.01');
+
+          rangeForm.appendChild(fromDateInput);
+          rangeForm.appendChild(toDateInput);
+          rangeForm.appendChild(rangeAmountInput);
+
+          const addRangeBtn = createButton('Add Range', addRangeEntries);
+          addRangeBtn.style.flex = '0 0 auto';
+          addRangeBtn.style.minWidth = '100px';
+          rangeForm.appendChild(addRangeBtn);
+
+          app.appendChild(rangeForm);
+
+          // Single entry form
+          const singleForm = document.createElement('div');
+          singleForm.classList.add('form-row');
+          singleForm.style.marginTop = '14px';
+
+          singleDateInput = createInput('Date', '', 'date');
+          singleAmountInput = createInput('Amount', '', 'number');
+          singleAmountInput.setAttribute('min', '0.01');
+          singleAmountInput.setAttribute('step', '0.01');
+
+          singleForm.appendChild(singleDateInput);
+          singleForm.appendChild(singleAmountInput);
+
+          const addSingleBtn = createButton('Add Entry', addSingleEntry);
+          addSingleBtn.style.flex = '0 0 auto';
+          addSingleBtn.style.minWidth = '100px';
+          singleForm.appendChild(addSingleBtn);
+
+          app.appendChild(singleForm);
+
+          // Undo and Clear buttons row
+          const undoClearDiv = document.createElement('div');
+          undoClearDiv.classList.add('actions');
+          undoClearDiv.style.marginTop = '14px';
+          undoClearDiv.style.justifyContent = 'center';
+
+          const undoBtn = createButton('Undo Delete', undoDelete);
+          undoBtn.disabled = !(lastDeletedEntry !== null);
+          undoClearDiv.appendChild(undoBtn);
+
+          const clearBtn = createButton('Clear All Entries', clearAllEntries);
+          clearBtn.style.backgroundColor = '#dc3545';
+          undoClearDiv.appendChild(clearBtn);
+
+          app.appendChild(undoClearDiv);
+
+          // Data table or no data message
+          if(dailyIncomes.length){
+            const totalEntries = dailyIncomes.length;
+
+            // Paginate and sort data for current page
+            const pagedData = pagedEntries(dailyIncomes);
+
+            const table = document.createElement('table');
+
+            const thead = document.createElement('thead');
+            const trHead = document.createElement('tr');
+            // Sortable column headers: Date and Amount
+            const dateTh = createSortableHeader('Date', 'date');
+            trHead.appendChild(dateTh);
+
+            const amountTh = createSortableHeader('Amount', 'value');
+            trHead.appendChild(amountTh);
+
+            const actionsTh = document.createElement('th');
+            actionsTh.textContent = 'Actions';
+            trHead.appendChild(actionsTh);
+
+            thead.appendChild(trHead);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            // Show only current page's data
+            pagedData.forEach((item, idx) => {
+              const tr = document.createElement('tr');
+
+              const tdDate = document.createElement('td');
+              tdDate.textContent = item.date;
+              tr.appendChild(tdDate);
+
+              const tdAmount = document.createElement('td');
+              tdAmount.textContent = formatCurrency(item.value);
+              tr.appendChild(tdAmount);
+
+              const tdActions = document.createElement('td');
+              tdActions.classList.add('actions');
+              const delBtn = createButton('Delete', ()=>{ deleteEntry(dailyIncomes.indexOf(item)); });
+              delBtn.classList.add('small');
+              tdActions.appendChild(delBtn);
+              tr.appendChild(tdActions);
+
+              tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            app.appendChild(table);
+
+            // Pagination controls below table
+            const pager = createPaginationControls(totalEntries);
+            app.appendChild(pager);
+          }
+          else {
+            const noData = document.createElement('div');
+            noData.style.textAlign = 'center';
+            noData.style.color = 'var(--text-muted)';
+            noData.style.marginTop = '20px';
+            noData.textContent = 'No entries yet.';
+            app.appendChild(noData);
+          }
+
+          // Logout and export buttons
+          const bottomBtns = document.createElement('div');
+          bottomBtns.classList.add('actions');
+
+          const logoutBtn = createButton('Logout', logout);
+          bottomBtns.appendChild(logoutBtn);
+
+          const exportPdfBtn = createButton('Export PDF', exportPDF);
+          exportPdfBtn.style.marginLeft = '10px';
+          bottomBtns.appendChild(exportPdfBtn);
+
+          app.appendChild(bottomBtns);
+          return;
+        }
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
